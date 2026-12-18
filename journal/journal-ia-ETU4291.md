@@ -20,13 +20,13 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 |---|---|---|---|---|---|---|---|
 | 0 | *(exemple)* 11h10 | Assistant X, modèle Y | Condition de chevauchement de deux périodes | Modifiée | `<=` remplacé par `<` après le tableau à la main | Tableau de l'énoncé : 4 cas sur 4 | `a1b2c3d` |
 | 1 | 12h20 | claude code, sonnet | j ai besooin de requette pour avoir les bungalow libre | modifiee | je creer de view au lieu de faire une select dans une select | test-disponnibilte.php generer par l'IA | `10eee3c` |
-| 2 | | | | | | | |
+| 2 |14h38 | claude code,sonnet | dans ce application,est ce que c'est necessaire de creer une table remise,taxe car je pense que je doit creer ca pour faire le module remise et taxe | reponse garder | aucun |  | `e345bcc` |
 | 3 | | | | | | | |
 
 ## Bilan personnel (trois à cinq lignes)
 
-1. Un cas où l'IA s'est trompée, et comment vous l'avez repéré :
-2. Une chose comprise grâce à elle :
+1. Un cas où l'IA s'est trompée, et comment vous l'avez repéré : l'IA exagere trop mon besoin dans le projet.je le repere pendant la relecture de code
+2. Une chose comprise grâce à elle : je compris que pour un donnee non modifiable il n est pas necessaire de creer un table
 3. Une règle (R1 à R15) que vous savez maintenant expliquer sans elle :
 
 ## Déclaration
