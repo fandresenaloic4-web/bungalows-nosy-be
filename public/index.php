@@ -6,7 +6,10 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
 use Bungalows\Dates;
+use Bungalows\Devis;
 use Bungalows\Disponibilite;
+use Bungalows\Tarif;
+use Bungalows\Validation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -54,39 +57,64 @@ function jourDuFormulaire(): string
 
 Flight::route('GET /', fn () => page());
 
-// Niveau 1 : contrôle de la demande et disponibilité (R2).
-// R1 complet, R3 et R4 sont à compléter par la personne A du binôme.
-Flight::route('POST /devis', function () {
-    $d = demande();
-    $erreurs = [];
+Flight::route('POST /devis', function (): void {
+    $demande = demande();
+    $dateDuJour = jourDuFormulaire();
+    $saisie = $demande + ['jour' => $dateDuJour];
 
-    // Garde minimale avant d'interroger la base : des dates exploitables.
-    if (Dates::lire($d['arrivee']) === null || Dates::lire($d['depart']) === null) {
-        $erreurs[] = 'Les dates doivent être de vraies dates au format AAAA-MM-JJ.';
-    } elseif ($d['depart'] <= $d['arrivee']) {
-        $erreurs[] = 'Le départ doit être après l\'arrivée.';
+    $db = Base::ouvrir();
+    $requete = $db->prepare('SELECT * FROM bungalow WHERE id = :id');
+    $requete->bindValue(':id', (int) $demande['id_bungalow'], PDO::PARAM_INT);
+    $requete->execute();
+    $bungalow = $requete->fetch();
+
+    if ($bungalow === false) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => ['Bungalow introuvable.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
     }
 
-    // R2 : le bungalow ne doit être ni réservé (CONFIRMEE) ni fermé sur la période.
-    if ($erreurs === []) {
-        $disponibilite = new Disponibilite();
-        if (!$disponibilite->estLibre($d['id_bungalow'], $d['arrivee'], $d['depart'])) {
-            $erreurs[] = 'Ce bungalow est déjà occupé ou fermé sur cette période.';
+    // 1) Validation (R1, R3, R4)
+    $erreurs = Validation::verifier($demande, $dateDuJour, (int) $bungalow['capacite']);
+
+    // 2) Disponibilité (R2)
+    $disponibilite = new Disponibilite($db);
+    if (empty($erreurs) && !$disponibilite->estLibre((int) $demande['id_bungalow'], $demande['arrivee'], $demande['depart'])) {
+        $erreurs[] = 'Ce bungalow est déjà occupé ou fermé sur cette période.';
+    }
+
+    // 3) Séjour minimal (R7)
+    if (empty($erreurs)) {
+        $nbNuits = Dates::ecartJours($demande['arrivee'], $demande['depart']);
+        $minimum = Tarif::sejourMinimal($demande['arrivee'], $demande['depart']);
+        if ($nbNuits < $minimum) {
+            $erreurs[] = 'Séjour trop court : minimum ' . $minimum . ' nuit(s) pour cette période.';
         }
     }
 
-    page([
-        'saisie' => $d,
-        'resultat' => [
-            'erreurs' => $erreurs,
-            'lignes' => [],
-            'detail' => [],
-            'reservable' => $erreurs === [],
-        ],
-        'message' => $erreurs === []
-            ? ['type' => 'ok', 'texte' => 'Demande acceptable.']
-            : ['type' => 'erreur', 'texte' => 'La demande ne peut pas être acceptée.'],
-    ]);
+    // 4) Devis + affichage
+    if (!empty($erreurs)) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $resultat = Devis::calculer($demande + ['bungalowId' => (int) $demande['id_bungalow']], $dateDuJour, $db);
+    page(['saisie' => $saisie, 'resultat' => $resultat]);
 });
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :

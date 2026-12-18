@@ -24,7 +24,9 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 |4|18/12 13h1|1|Creation Validation Duree R4 |841608e|
 |5|18/12 14h00|2|creation des saisons R5|c5cdce9|
 |6|18/12 14h15|2|creation des tarifs R6|39ea130|
-|7|18/12 14h30|2|creation
+|7|18/12 14h30|2|creation des tarifs nuits R7|348407e|
+|8|18/12 14h45|2| Creation comptage partie R9 | 
+
 ## Relectures croisées
 
 À la fin de chaque niveau, relisez le code de votre binôme et notez ici une remarque.

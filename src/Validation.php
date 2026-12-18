@@ -2,34 +2,32 @@
 
 declare(strict_types=1);
 
-namespace Bungalows\model;
+namespace Bungalows;
 
-use Bungalows\Dates;
-use DateTimeImmutable;
-
-class Validation
+final class Validation
 {
-    /**
-     * Vérifie si une date est réelle et au format AAAA-MM-JJ.
-     */
-    private function dateValide(string $date): bool
+    
+    private static function dateValide(string $date): bool
     {
-        // Vérifier le format exact
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
             return false;
         }
 
-        // Vérifier que la date existe réellement (rejette 2027-02-30, etc.)
         return Dates::lire($date) !== null;
     }
 
-    public function validerDates(string $arrivee, string $depart, string $dateJour): array
+    /**
+     * Vérifie les dates d'arrivée et de départ (R1).
+     *
+     * @return array{valide: bool, erreurs: string[]}
+     */
+    public static function validerDates(string $arrivee, string $depart, string $dateJour): array
     {
         $erreurs = [];
 
-        $arriveeValide = $this->dateValide($arrivee);
-        $departValide = $this->dateValide($depart);
-        $dateJourValide = $this->dateValide($dateJour);
+        $arriveeValide = self::dateValide($arrivee);
+        $departValide = self::dateValide($depart);
+        $dateJourValide = self::dateValide($dateJour);
 
         if (!$arriveeValide) {
             $erreurs[] = "La date d'arrivée est invalide.";
@@ -62,8 +60,10 @@ class Validation
     /**
      * Vérifie si le nombre de personnes respecte la capacité du bungalow (R3).
      * Capacité occupée = adultes + ceil(enfants / 2).
+     *
+     * @return array{valide: bool, erreurs: string[]}
      */
-    public function validerCapacite(int $adultes, int $enfants, int $capacite): array
+    public static function validerCapacite(int $adultes, int $enfants, int $capacite): array
     {
         $erreurs = [];
 
@@ -86,8 +86,10 @@ class Validation
 
     /**
      * Vérifie que le séjour ne dépasse pas 30 nuits (R4).
+     *
+     * @return array{valide: bool, erreurs: string[]}
      */
-    public function validerDuree(string $arrivee, string $depart): array
+    public static function validerDuree(string $arrivee, string $depart): array
     {
         $erreurs = [];
 
@@ -114,8 +116,10 @@ class Validation
 
     /**
      * Vérifie qu'il y a au moins un adulte (R4).
+     *
+     * @return array{valide: bool, erreurs: string[]}
      */
-    public function validerAdultes(int $adultes): array
+    public static function validerAdultes(int $adultes): array
     {
         $erreurs = [];
 
@@ -127,5 +131,37 @@ class Validation
             'valide' => empty($erreurs),
             'erreurs' => $erreurs,
         ];
+    }
+
+    /**
+     * @param array  $demande    Champs de la demande (arrivee, depart, adultes, enfants).
+     * @param string $dateDuJour Date du jour simulée (AAAA-MM-JJ).
+     * @param int    $capacite   Capacité du bungalow.
+     * @return string[] Liste des messages de refus.
+     */
+    public static function verifier(array $demande, string $dateDuJour, int $capacite): array
+    {
+        $arrivee = (string) ($demande['arrivee'] ?? '');
+        $depart = (string) ($demande['depart'] ?? '');
+        $adultes = (int) ($demande['adultes'] ?? 0);
+        $enfants = (int) ($demande['enfants'] ?? 0);
+
+        $erreurs = [];
+
+        $resultatDates = self::validerDates($arrivee, $depart, $dateDuJour);
+        $erreurs = array_merge($erreurs, $resultatDates['erreurs']);
+
+        if ($resultatDates['valide']) {
+            $resultatDuree = self::validerDuree($arrivee, $depart);
+            $erreurs = array_merge($erreurs, $resultatDuree['erreurs']);
+        }
+
+        $resultatCapacite = self::validerCapacite($adultes, $enfants, $capacite);
+        $erreurs = array_merge($erreurs, $resultatCapacite['erreurs']);
+
+        $resultatAdultes = self::validerAdultes($adultes);
+        $erreurs = array_merge($erreurs, $resultatAdultes['erreurs']);
+
+        return $erreurs;
     }
 }
