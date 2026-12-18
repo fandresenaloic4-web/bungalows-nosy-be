@@ -80,8 +80,12 @@ Seule la nuit d'arrivée est considérée pour décider du doublement des seuils
 
 ## Réponses aux questions
 
-1. 
-2. 
+1. **Condition de chevauchement.** Deux séjours `[a1, d1[` et `[a2, d2[` se chevauchent si et seulement si `a1 < d2 ET d1 > a2` : le début de l'un est avant la fin de l'autre, dans les deux sens. Avec deux segments sur une droite, ils se couvrent si aucun n'est entièrement à gauche de l'autre (`d1 <= a2` ou `d2 <= a1`) ; la négation donne bien `d1 > a2 ET d2 > a1`. Application aux quatre cas :
+   - 10→14 et 14→16 : `10 < 16` vrai, mais `14 > 14` faux → **pas de chevauchement** ;
+   - 10→14 et 13→15 : `10 < 15` et `14 > 13` → **chevauchement** (nuit du 13) ;
+   - 10→20 et 12→13 : `10 < 13` et `20 > 12` → **chevauchement** (le second est inclus) ;
+   - 10→12 et 10→12 : les deux conditions sont vraies → **chevauchement**.
+2. **Pourquoi accepter une arrivée le jour d'un départ ?** Parce qu'une nuit est `[arrivée, départ[` : le jour du départ n'est pas une nuit, donc les deux séjours n'ont aucune nuit en commun. Exemple réel : le client A quitte le bungalow le matin, le client B arrive l'après-midi, et la femme de chambre nettoie entre les deux. Refuser ferait perdre une nuit à la gérante et empêcherait les séjours dos à dos, très fréquents dans un petit hôtel.
 3. **Non cumulable (R10) ou non applicable (R9) ?** Dans l'exemple C, la remise de fidélité est *applicable* : le client a 5 séjours terminés et aucune nuit de haute saison. Mais R10 interdit de cumuler les remises : la longue durée (10 %) est plus forte que la fidélité (8 %), donc elle est écartée. Dans l'exemple E, la fidélité n'est *pas applicable* : au moins une nuit est en haute saison, donc R9 dit qu'elle ne s'applique pas du tout (0 %), même si le client est fidèle. « Non applicable » = les conditions de la règle ne sont pas réunies ; « non cumulable » = la règle pourrait s'appliquer, mais une autre remise plus forte est choisie.
 4. **Pourquoi 28 000 Ar de taxe pour 14 nuits (F) ?** La taxe est de 2 000 Ar par adulte et par nuit, mais seulement sur les 7 premières nuits : 2 000 × 2 adultes × 7 nuits = 28 000 Ar. Les nuits au-delà de la 7e ne sont pas taxées et les enfants sont exonérés.
 7. **Double réservation entre le contrôle et l'insertion.** Sans verrou, les deux clients lisent le même état « libre » avant que l'un ait écrit :
