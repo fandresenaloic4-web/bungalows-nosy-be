@@ -76,8 +76,8 @@ $s = $saisie;
   <?php if (!empty($resultat['detail'])): ?>
     <details><summary>Détail nuit par nuit</summary>
       <table>
-        <?php foreach ($resultat['detail'] as [$nuit, $prix]): ?>
-          <tr><td><?= $e($nuit) ?></td><td class="n"><?= $ar($prix) ?></td></tr>
+        <?php foreach ($resultat['detail'] as $ligne): ?>
+          <tr><td><?= $e($ligne['nuit']) ?></td><td class="n"><?= $ar($ligne['prix']) ?></td></tr>
         <?php endforeach; ?>
       </table>
     </details>
