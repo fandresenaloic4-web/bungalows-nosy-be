@@ -15,6 +15,7 @@
 
 Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 * src/Disponnibilite.php: class pour trouver le bungalow libre.function estLibre($bungalowId, $arrive,$depart,$)
+* src/Validation.php: class pour les validations dates , capacites , duree
 
 ## Cas limites repérés (au moins 5)
 
