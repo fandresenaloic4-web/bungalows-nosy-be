@@ -23,9 +23,9 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | 2 | 13h05 |chatgpt | creer une fonction validerCapacite|garde| | | |
 | 3 |13h10|chatgpt| creer fonction validerduree| modife| validation stricte via Dates::lire() (refuse les dates inexistantes), calcul des nuits via Dates::ecartJours(); refus si $nuits > 30 (30 nuits autorisées). Le contrôle départ <= arrivée est conservé en garde.| | |
 |4|14h00|chagpt|creer une classe saison pour avec confiburation des tarifs nuits|garde|||| 
-|5|14h22|chatgpt|corrige ces fontions estnuits dans ce tarif|  acceptable|||||
+|5|14h22|chatgpt|corrige ces fontions estnuits dans ce tarif|gardee|||||
+|6|16h30|changpt|implements la page prochaineArrive|gardee|||
 ## Bilan personnel (trois à cinq lignes)
-
 1. Un cas où l'IA s'est trompée, et comment vous l'avez repéré :
 2. Une chose comprise grâce à elle :
 3. Une règle (R1 à R15) que vous savez maintenant expliquer sans elle :

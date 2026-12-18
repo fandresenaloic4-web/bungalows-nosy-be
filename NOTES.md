@@ -32,6 +32,7 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 * `src/Reservation.php` : refait les contrôles et le devis, puis insère dans une transaction `BEGIN IMMEDIATE` … `COMMIT` / `ROLLBACK` (R15).
 * `concurrence.php` (racine) : montre (a) la double réservation sans verrou et (b) le blocage avec verrou.
 * `src/Annulation.php` : pénalité (R13, R14), remboursement, reste dû et annulation logique.
+* `src/ProchaineArrivee.php` : première arrivée libre sur un horizon d'un an (Bonus A).
 
 
 ### Architecture du devis (ordre de calcul)

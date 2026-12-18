@@ -8,6 +8,7 @@ use Bungalows\Base;
 use Bungalows\Dates;
 use Bungalows\Devis;
 use Bungalows\Disponibilite;
+use Bungalows\ProchaineArrivee;
 use Bungalows\Reservation;
 use Bungalows\Tarif;
 use Bungalows\Annulation;
@@ -32,6 +33,8 @@ function page(array $extra = []): void
         'saisie' => [],
         'resultat' => null,
         'message' => null,
+        'prochaineArrivee' => null,
+        'recherche' => null,
     ]);
 }
 
