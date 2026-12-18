@@ -27,7 +27,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 |7|18/12 14h30|2|creation des tarifs nuits R7|348407e| `2026-12-24→2026-12-27` min=5 ; `2027-07-14→2027-07-16` min=3 ; `2027-12-20→2027-12-23` min=3 | 24-01/01 => 5 nuits ; nuit haute hors fêtes => 3 ; le 20/12 est en haute saison (donc 3, pas 1). |
 |8|18/12 14h45|2| Creation comptage partie R9 |fcff09e| `rakoto@exemple.mg` au `2027-01-05` => 2 séjours ; `RAKOTO@EXEMPLE.MG` => 2 ; `faly@exemple.mg` => 5 ; inconnu => 0 | Comptage seul (pas la remise) : CONFIRMEE, départ <= date du jour, email normalisé (trim+minuscules). |
 |9|18/12 15h40|3|creation Pénalité d'annulation R13 |b328a24|
-|10|18/12 16h04|3|creation du Haute saison R14|
+|10|18/12 16h04|3|creation du Haute saison R14|44a3aa
 
 ## Relectures croisées
 
