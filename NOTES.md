@@ -28,6 +28,10 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 * `src/Acompte.php` : acompte de 30 % du net, plafonné au net, ou net entier si l'arrivée est proche (R12).
 * `src/Devis.php` : assemble toutes les lignes du devis.
 
+**Niveau 3**
+* `src/Reservation.php` : refait les contrôles et le devis, puis insère dans une transaction `BEGIN IMMEDIATE` … `COMMIT` / `ROLLBACK` (R15).
+* `concurrence.php` (racine) : montre (a) la double réservation sans verrou et (b) le blocage avec verrou.
+
 ### Architecture du devis (ordre de calcul)
 
 1. `Dates::nuits(arrivee, depart)` : liste des nuits du séjour.
@@ -58,6 +62,7 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 | 10 | R10 | Longue durée 10 % contre fidélité 8 % (C) | La plus forte gagne : 10 %, fidélité écartée | Exemple C |
 | 11 | R11 | Séjour de 14 nuits (F) | Taxe sur les 7 premières nuits : 28 000 Ar | Exemple F |
 | 12 | R12 | Arrivée dans 3 jours (G) | Net entier exigé, pas 30 % | Exemple G |
+| 13 | R15 | Deux réservations simultanées sur le même séjour | `BEGIN IMMEDIATE` : la deuxième est bloquée puis refusée | `concurrence.php` |
 
 ## Table de décision de l'annulation
 
@@ -71,6 +76,14 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 2. 
 3. **Non cumulable (R10) ou non applicable (R9) ?** Dans l'exemple C, la remise de fidélité est *applicable* : le client a 5 séjours terminés et aucune nuit de haute saison. Mais R10 interdit de cumuler les remises : la longue durée (10 %) est plus forte que la fidélité (8 %), donc elle est écartée. Dans l'exemple E, la fidélité n'est *pas applicable* : au moins une nuit est en haute saison, donc R9 dit qu'elle ne s'applique pas du tout (0 %), même si le client est fidèle. « Non applicable » = les conditions de la règle ne sont pas réunies ; « non cumulable » = la règle pourrait s'appliquer, mais une autre remise plus forte est choisie.
 4. **Pourquoi 28 000 Ar de taxe pour 14 nuits (F) ?** La taxe est de 2 000 Ar par adulte et par nuit, mais seulement sur les 7 premières nuits : 2 000 × 2 adultes × 7 nuits = 28 000 Ar. Les nuits au-delà de la 7e ne sont pas taxées et les enfants sont exonérés.
+7. **Double réservation entre le contrôle et l'insertion.** Sans verrou, les deux clients lisent le même état « libre » avant que l'un ait écrit :
+
+   ```
+   Client A : vérifie (libre) ────────────────► insère
+   Client B :     vérifie (libre) ────────────────► insère
+   ```
+
+   Les deux contrôles réussissent, donc deux réservations sont créées. `BEGIN IMMEDIATE` prend le verrou d'écriture dès le début de la transaction : B ne peut pas commencer tant que A n'a pas terminé (`COMMIT` ou `ROLLBACK`). Après le `COMMIT` de A, B refait son contrôle et voit le bungalow occupé : sa demande est refusée. Le verrou sérialise les réservations.
 
 ## Bogue le plus instructif
 
