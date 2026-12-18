@@ -8,6 +8,7 @@ use Bungalows\Base;
 use Bungalows\Dates;
 use Bungalows\Devis;
 use Bungalows\Disponibilite;
+use Bungalows\Reservation;
 use Bungalows\Tarif;
 use Bungalows\Validation;
 
@@ -117,8 +118,58 @@ Flight::route('POST /devis', function (): void {
     page(['saisie' => $saisie, 'resultat' => $resultat]);
 });
 
+// Niveau 3 : enregistrement sûr (R15). Contrôles + devis + insertion
+// se font dans une seule transaction BEGIN IMMEDIATE.
+Flight::route('POST /reserver', function (): void {
+    $demande = demande();
+    $dateDuJour = jourDuFormulaire();
+    $saisie = $demande + ['jour' => $dateDuJour];
+
+    $db = Base::ouvrir();
+    $reservation = new Reservation($db);
+
+    try {
+        $resultat = $reservation->reserver($demande, $dateDuJour);
+    } catch (Throwable $e) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => ['La réservation a échoué : ' . $e->getMessage()],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    if ($resultat['erreurs'] !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $resultat['erreurs'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $devis = $resultat['devis'];
+    $devis['reservable'] = false; // ne plus reproposer le bouton « Réserver »
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => $devis,
+        'message' => [
+            'type' => 'ok',
+            'texte' => 'Réservation n° ' . $resultat['id'] . ' enregistrée. Acompte versé : ' . $devis['acompte'] . ' Ar.',
+        ],
+    ]);
+});
+
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
 Flight::start();
