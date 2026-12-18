@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Bungalows\Model;
+namespace Bungalows;
 
 use Bungalows\Base;
 use PDO;

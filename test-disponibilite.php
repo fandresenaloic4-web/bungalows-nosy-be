@@ -9,7 +9,7 @@ declare(strict_types=1);
 require __DIR__ . '/vendor/autoload.php';
 
 use Bungalows\Base;
-use Bungalows\Model\Disponibilite;
+use Bungalows\Disponibilite;
 
 // Base neuve en mémoire : schéma + vues (data1.sql), puis les données de démonstration.
 $db = Base::enMemoire();
