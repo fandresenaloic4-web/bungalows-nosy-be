@@ -20,6 +20,8 @@ final class Base
             $db->exec(file_get_contents(self::RACINE . '/schema.sql'));
             $db->exec(file_get_contents(self::RACINE . '/seed.sql'));
         }
+        // Vues de data1.sql : rejouées à chaque connexion (DROP puis CREATE), sans risque.
+        $db->exec(file_get_contents(self::RACINE . '/data1.sql'));
         return $db;
     }
 
@@ -28,6 +30,7 @@ final class Base
     {
         $db = self::connexion('sqlite::memory:');
         $db->exec(file_get_contents(self::RACINE . '/schema.sql'));
+        $db->exec(file_get_contents(self::RACINE . '/data1.sql'));
         return $db;
     }
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\Dates;
+use Bungalows\Model\Disponibilite;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -52,8 +54,42 @@ function jourDuFormulaire(): string
 
 Flight::route('GET /', fn () => page());
 
+// Niveau 1 : contrôle de la demande et disponibilité (R2).
+// R1 complet, R3 et R4 sont à compléter par la personne A du binôme.
+Flight::route('POST /devis', function () {
+    $d = demande();
+    $erreurs = [];
+
+    // Garde minimale avant d'interroger la base : des dates exploitables.
+    if (Dates::lire($d['arrivee']) === null || Dates::lire($d['depart']) === null) {
+        $erreurs[] = 'Les dates doivent être de vraies dates au format AAAA-MM-JJ.';
+    } elseif ($d['depart'] <= $d['arrivee']) {
+        $erreurs[] = 'Le départ doit être après l\'arrivée.';
+    }
+
+    // R2 : le bungalow ne doit être ni réservé (CONFIRMEE) ni fermé sur la période.
+    if ($erreurs === []) {
+        $disponibilite = new Disponibilite();
+        if (!$disponibilite->estLibre($d['id_bungalow'], $d['arrivee'], $d['depart'])) {
+            $erreurs[] = 'Ce bungalow est déjà occupé ou fermé sur cette période.';
+        }
+    }
+
+    page([
+        'saisie' => $d,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+        'message' => $erreurs === []
+            ? ['type' => 'ok', 'texte' => 'Demande acceptable.']
+            : ['type' => 'erreur', 'texte' => 'La demande ne peut pas être acceptée.'],
+    ]);
+});
+
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /devis          calcule et affiche le devis, ou les refus
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
