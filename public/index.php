@@ -60,6 +60,19 @@ function jourDuFormulaire(): string
     return $jour !== '' ? $jour : date('Y-m-d');
 }
 
+/** Lit les champs du formulaire « prochaine arrivée libre » (POST ou URL). */
+function rechercheProchaineArrivee(): array
+{
+    $data = Flight::request()->data;
+    $query = Flight::request()->query;
+
+    return [
+        'bungalowId' => (int) ($data->bungalowId ?? $query->bungalowId ?? $data->id_bungalow ?? $query->id_bungalow ?? 1),
+        'nbNuits' => (int) ($data->nbNuits ?? $query->nbNuits ?? 1),
+        'debutRecherche' => (string) ($data->debutRecherche ?? $query->debutRecherche ?? jourDuFormulaire()),
+    ];
+}
+
 Flight::route('GET /', fn () => page());
 
 Flight::route('POST /devis', function (): void {
@@ -184,6 +197,26 @@ Flight::route('POST /annuler/@id', function (string $id): void {
             'type' => $resultat['ok'] ? 'ok' : 'erreur',
             'texte' => $resultat['message'],
         ],
+    ]);
+});
+
+
+// Bonus A : prochaine arrivée libre.
+// GET pour ouvrir la page directement, POST pour utiliser le formulaire.
+Flight::route('GET|POST /prochaine-arrivee', function (): void {
+    $recherche = rechercheProchaineArrivee();
+    $db = Base::ouvrir();
+
+    $arrivee = ProchaineArrivee::chercher(
+        $recherche['bungalowId'],
+        $recherche['nbNuits'],
+        $recherche['debutRecherche'],
+        $db
+    );
+
+    page([
+        'prochaineArrivee' => $arrivee,
+        'recherche' => $recherche,
     ]);
 });
 
