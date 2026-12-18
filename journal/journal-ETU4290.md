@@ -22,6 +22,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 2 |18/12 12h015|1|Creation du Valitdation date R1 |e2645ba|arrivee=30/01/2027, depart=2027-01-31, jour=2027-01-05 :refuses| Format non AAAA-MM-JJ rejeté.|
 | 3 |18/12 12h039|1|Creation du Valitdation capacite R3|523fe8f| adultes=1, enfants=0, capacite=2 :valide| Cas simple.|
 |4|18/12 13h1|1|Creation Validation Duree R4 |841608e|
+|5|18/12 14h00|2|creation des saisons R5|c5cdce9|
 
 ## Relectures croisées
 
