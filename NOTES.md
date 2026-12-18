@@ -7,7 +7,7 @@
 
 | Niveau | Personne A | Personne B |
 |---|---|---|
-| 1 |  |  |
+| 1 | R1 ,R2 ,R3|  |
 | 2 | |  |
 | 3 | | |
 
