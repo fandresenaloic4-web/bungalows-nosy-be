@@ -1,14 +1,14 @@
 # Notes du binôme
 
-**Binôme :** Prénom NOM (A) et Prénom NOM (B)
-**Groupe / classe :**
+**Binôme :** HAJANIRIVO Miranto Christinah (A) et  ANDRIAMAHERISON Fandresena Hajasoa Loic (B)
+**Groupe / classe :** groupe B / S5
 
 ## Répartition du travail
 
 | Niveau | Personne A | Personne B |
 |---|---|---|
-| 1 | | |
-| 2 | | |
+| 1 | |  |
+| 2 | |  |
 | 3 | | |
 
 ## Architecture choisie
