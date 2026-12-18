@@ -21,6 +21,24 @@ final class Tarif
     private const FETES_DEBUT = '12-24';
     private const FETES_FIN = '01-01';
 
+    
+    private static function estWeekend(string $nuit): bool
+    {
+        $jourSemaine = (int) date('N', strtotime($nuit));
+
+        return $jourSemaine === self::JOUR_VENDREDI
+            || $jourSemaine === self::JOUR_SAMEDI;
+    }
+
+    private static function estNuitDeFetes(string $nuit): bool
+    {
+        $moisJour = substr($nuit, 5, 5);
+
+        return $moisJour >= self::FETES_DEBUT
+            || $moisJour <= self::FETES_FIN;
+    }
+
+
     public static function prixNuit(int $prixBase, string $nuit): int
     {
         $coefficientSaison = Saison::coefficient($nuit);
@@ -73,6 +91,7 @@ final class Tarif
         return false;
     }
 
+
     public static function sejourMinimal(string $arrivee, string $depart): int
     {
         $contientFetes = false;
@@ -99,19 +118,5 @@ final class Tarif
         return self::NUITS_MINIMUM_DEFAUT;
     }
 
-    private static function estWeekend(string $nuit): bool
-    {
-        $jourSemaine = (int) date('N', strtotime($nuit));
-
-        return $jourSemaine === self::JOUR_VENDREDI
-            || $jourSemaine === self::JOUR_SAMEDI;
-    }
-
-    private static function estNuitDeFetes(string $nuit): bool
-    {
-        $moisJour = substr($nuit, 5, 5);
-
-        return $moisJour >= self::FETES_DEBUT
-            || $moisJour <= self::FETES_FIN;
-    }
 }
+
