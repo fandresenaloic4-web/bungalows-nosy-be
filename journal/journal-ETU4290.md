@@ -18,16 +18,17 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
-| 1 |18/12 12h04|1|creation du montant.php|8a00177| `arrondiPourcentage(1332000,10)=133200` ; `arrondiAuMilleSuperieur(183600)=184000` | Calcul entier (sans virgule), arrondi 0,5 vers le haut. |
-| 2 |18/12 12h015|1|Creation du Valitdation date R1 |e2645ba|arrivee=30/01/2027, depart=2027-01-31, jour=2027-01-05 :refuses| Format non AAAA-MM-JJ rejeté.|
-| 3 |18/12 12h039|1|Creation du Valitdation capacite R3|523fe8f| adultes=1, enfants=0, capacite=2 :valide| Cas simple.|
-|4|18/12 13h1|1|Creation Validation Duree R4 |841608e| `2027-01-01→2027-01-31` (30 nuits) : valide ; `2027-01-01→2027-02-01` (31 nuits) : refus ; adultes=0 : refus | 30 nuits autorisées, 31 refusées ; au moins 1 adulte requis. |
-|5|18/12 14h00|2|creation des saisons R5|c5cdce9| `2027-07-15`=150, `2027-09-15`=150, `2027-01-05`=150, `2027-05-01`=120, `2027-09-16`=120, `2027-01-06`=100, `2027-12-14`=100 | Bornes incluses ; haute 15/07-15/09 et 15/12-05/01. |
-|6|18/12 14h15|2|creation des tarifs R6|39ea130| Base 120000 Ar : `2027-01-15` (ven. basse)=144000 ; `2027-07-16` (ven. haute)=216000 ; `2027-07-15` (jeu. haute)=180000 | Week-end (ven/sam) +20% multiplié avec la saison ; arrondi entier 0,5 vers le haut. |
-|7|18/12 14h30|2|creation des tarifs nuits R7|348407e| `2026-12-24→2026-12-27` min=5 ; `2027-07-14→2027-07-16` min=3 ; `2027-12-20→2027-12-23` min=3 | 24-01/01 => 5 nuits ; nuit haute hors fêtes => 3 ; le 20/12 est en haute saison (donc 3, pas 1). |
-|8|18/12 14h45|2| Creation comptage partie R9 |fcff09e| `rakoto@exemple.mg` au `2027-01-05` => 2 séjours ; `RAKOTO@EXEMPLE.MG` => 2 ; `faly@exemple.mg` => 5 ; inconnu => 0 | Comptage seul (pas la remise) : CONFIRMEE, départ <= date du jour, email normalisé (trim+minuscules). |
-|9|18/12 15h40|3|creation Pénalité d'annulation R13 |b328a24|
-|10|18/12 16h04|3|creation du Haute saison R14|44a3aa
+| 1 | 18/12 12h04 | 1 | Création du Montant.php | 8a00177 | 10 % de 1 332 000 : 133 200 | Arrondi entier, 0,5 vers le haut |
+| 2 | 18/12 12h15 | 1 | Validation date R1 | e2645ba | 30/01/2027 : refus | Format AAAA-MM-JJ exigé |
+| 3 | 18/12 12h39 | 1 | Validation capacité R3 | 523fe8f | Vanille 2/5 : refus | Arrondi supérieur des enfants respecté |
+| 4 | 18/12 13h10 | 1 | Validation durée et adultes R4 | 841608e | 10/01→10/02 : refus ; 0 adulte : refus | 30 nuits max, 1 adulte minimum |
+| 5 | 18/12 14h00 | 2 | Saisons R5 | c5cdce9 | 15/07=150 ; 05/01=150 ; 14/12=100 | Bornes incluses respectées |
+| 6 | 18/12 14h15 | 2 | Week-end R6 | 39ea130 | 04/02=180 000 ; 05/02=216 000 ; 16/07=324 000 | Majoration multipliée avec la saison |
+| 7 | 18/12 14h30 | 2 | Séjour minimal R7 | 348407e | 24→27 déc : refus ; 14→16 juil : refus ; 20→23 déc : accepté | Règle la plus forte appliquée |
+| 8 | 18/12 14h45 | 2 | Comptage R9 | fcff09e | Rakoto : 2 séjours ; Faly : 5 séjours | Email normalisé (trim + minuscules) |
+| 9 | 18/12 15h40 | 3 | Pénalité R13 | b328a24 | 27/12 : 0 ; 03/01 : 136 800 ; 05/01 : 319 200 | Remboursement et reste dus calculés |
+| 10 | 18/12 16h04 | 3 | Haute saison R14 | 44a3aa | 13/07 : 0 ; 28/07 : 1 020 600 ; 07/08 : 1 458 000 | Seuils doublés, nuit d'arrivée seule |
+| 11 | 18/12 16h30 | Bonus | Prochaine arrivée libre | 5b22dc3 | Ylang dès 13/01 : 16/01 ; Vanille dès 01/03 : 08/03 | Recherche sur un an, `estLibre()` |
 
 ## Relectures croisées
 
@@ -36,15 +37,13 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | Niveau | Hash relu | Remarque faite à l'autre | Suite donnée (hash) |
 |---|---|---|---|
 | 1 |10eee3c| aucun | e28fefb|
-| 2 | | | |
-| 3 | | | |
+| 2 |b328a24| aucun|d05f254|
+| 3 | 17a5326 | aucun |1f135cb |
 
 ## Étiquettes de fin de niveau posées par moi
 
 | Niveau | Étiquette Git | Hash |
 |---|---|---|
-| 1 | `niveau-1` | 791fde2 |
-| 2 | `niveau-2` | |
-| 3 | `niveau-3` | |
-
-git tag -a niveau-2 791fde2 -m "Validation du niveau 1"
+| 1 | `niveau-1` | 0472255 |
+| 2 | `niveau-2` | 3e15d3c |
+| 3 | `niveau-3` | 3751c48 |
