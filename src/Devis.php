@@ -46,40 +46,29 @@ final class Devis
         $lignes[] = ['Nombre de nuits', $nbNuits];
         $lignes[] = ['Sous-total nuits', $sousTotal . ' Ar'];
 
-        $net = $sousTotal;
-        $typeRemise = 'AUCUNE';
-        $montantRemise = 0;
-
-        // R9 (comptage) : nombre de séjours terminés du client
+        // R9 (comptage) : nombre de séjours terminés du client.
         $nbSejoursTermines = Clients::nbSejoursTermines($email, $dateDuJour, $db);
         $contientHauteSaison = Tarif::contientHauteSaison($arrivee, $depart);
 
-        if (class_exists(Remise::class)) {
-            $remise = Remise::meilleure($sousTotal, $nbNuits, $nbSejoursTermines, $contientHauteSaison);
-            $typeRemise = (string) ($remise['type'] ?? 'AUCUNE');
-            $montantRemise = (int) ($remise['montant'] ?? 0);
-            $net = $sousTotal - $montantRemise;
-            $lignes[] = ['Remise', $typeRemise . ($montantRemise > 0 ? ' (-' . $montantRemise . ' Ar)' : '')];
-        } else {
-            $lignes[] = ['Séjours terminés (client)', $nbSejoursTermines];
-            $lignes[] = ['Contient haute saison', $contientHauteSaison ? 'Oui' : 'Non'];
-        }
+        // R8 à R10 : la remise la plus forte, puis son montant.
+        $remise = Remise::choisir($nbNuits, $nbSejoursTermines, $contientHauteSaison);
+        $montantRemise = Remise::montant($sousTotal, $remise['pourcentage']);
+        $net = $sousTotal - $montantRemise;
 
+        $lignes[] = ['Séjours terminés (client)', $nbSejoursTermines];
+        $lignes[] = ['Remise', $remise['type'] . ($montantRemise > 0 ? ' (-' . $montantRemise . ' Ar)' : '')];
         $lignes[] = ['Net', $net . ' Ar'];
 
-        $taxe = 0;
-        if (class_exists(Taxe::class)) {
-            $taxe = Taxe::calculer($adultes, $nbNuits);
-            $lignes[] = ['Taxe de séjour', $taxe . ' Ar'];
-        }
+        // R11 : taxe de séjour.
+        $taxe = Taxe::montant($adultes, $nbNuits);
+        $lignes[] = ['Taxe de séjour', $taxe . ' Ar'];
 
         $total = $net + $taxe;
         $lignes[] = ['Total à payer', $total . ' Ar'];
 
-        if (class_exists(Acompte::class)) {
-            $acompte = Acompte::calculer($net, $arrivee, $dateDuJour);
-            $lignes[] = ['Acompte', $acompte . ' Ar'];
-        }
+        // R12 : acompte.
+        $acompte = Acompte::montant($net, $arrivee, $dateDuJour);
+        $lignes[] = ['Acompte', $acompte . ' Ar'];
 
         return [
             'erreurs' => [],
