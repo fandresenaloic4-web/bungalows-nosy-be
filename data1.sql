@@ -1,15 +1,13 @@
 -- data1.sql
 -- Vues SQL utilisées par la règle de disponibilité (R2).
--- Ce fichier est rejoué à chaque connexion par Base.php : les vues sont
--- recréées proprement (DROP puis CREATE), sans toucher aux données.
+-- Ce fichier est rejoué à chaque connexion par Base.php, mais IF NOT EXISTS
+-- évite toute écriture une fois les vues créées (pas de verrou SQLite inutile).
+-- Pour modifier une vue : la supprimer (DROP VIEW) ou supprimer data/bungalows.sqlite.
 -- Syntaxe officielle : https://sqlite.org/lang_createview.html
-
-DROP VIEW IF EXISTS vue_occupation;
-DROP VIEW IF EXISTS vue_reservation_active;
 
 -- 1) Réservations qui bloquent vraiment un bungalow.
 --    R2 : seules les réservations CONFIRMEE comptent (une ANNULEE ne bloque plus).
-CREATE VIEW vue_reservation_active AS
+CREATE VIEW IF NOT EXISTS vue_reservation_active AS
 SELECT r.id,
        r.id_bungalow,
        r.arrivee,
@@ -21,7 +19,7 @@ WHERE r.statut = 'CONFIRMEE';
 -- 2) Toutes les occupations d'un bungalow : réservations confirmées + fermetures.
 --    Convention : `debut` est inclus, `fin` est exclu (une nuit = [debut, fin[).
 --    `id_reservation` vaut NULL pour une fermeture : aucune réservation à ignorer.
-CREATE VIEW vue_occupation (
+CREATE VIEW IF NOT EXISTS vue_occupation (
     id_bungalow,
     debut,
     fin,

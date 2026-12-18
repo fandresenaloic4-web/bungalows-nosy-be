@@ -7,14 +7,14 @@
 --   - un index pour retrouver les réservations d'un client par courriel ;
 --   - une vue qui normalise le courriel (majuscules et espaces autour ignorés).
 --
--- Ce fichier est rejoué à chaque connexion par Base.php.
-
-DROP VIEW IF EXISTS vue_reservation_client;
+-- Ce fichier est rejoué à chaque connexion par Base.php, mais IF NOT EXISTS
+-- évite toute écriture une fois les éléments créés (pas de verrou SQLite inutile).
+-- Pour modifier la vue : la supprimer (DROP VIEW) ou supprimer data/bungalows.sqlite.
 
 CREATE INDEX IF NOT EXISTS idx_reservation_email ON reservation(email);
 
 -- Même normalisation que Remise::normaliserEmail() : strtoupper(trim($email)).
-CREATE VIEW vue_reservation_client AS
+CREATE VIEW IF NOT EXISTS vue_reservation_client AS
 SELECT id,
        id_bungalow,
        UPPER(TRIM(email)) AS email_normalise,
