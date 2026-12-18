@@ -1,9 +1,17 @@
-
 <?php
+
+declare(strict_types=1);
+
+namespace Bungalows\model;
+
+use Bungalows\Dates;
+use DateTimeImmutable;
 
 class Validation
 {
-    //Vérifie si une date est réelle et au format AAAA-MM-JJ.
+    /**
+     * Vérifie si une date est réelle et au format AAAA-MM-JJ.
+     */
     private function dateValide(string $date): bool
     {
         // Vérifier le format exact
@@ -11,25 +19,17 @@ class Validation
             return false;
         }
 
-        // Séparer année, mois et jour
-        $parts = explode('-', $date);
-
-        $annee = (int) $parts[0];
-        $mois  = (int) $parts[1];
-        $jour  = (int) $parts[2];
-
-        // Vérifier que la date existe réellement
-        return checkdate($mois, $jour, $annee);
+        // Vérifier que la date existe réellement (rejette 2027-02-30, etc.)
+        return Dates::lire($date) !== null;
     }
 
-    //Vérifie les dates d'arrivée et de départ.
-    public function validerDates(string $arrivee, string $depart): array
+    public function validerDates(string $arrivee, string $depart, string $dateJour): array
     {
         $erreurs = [];
 
-        // 1. Vérifier que les deux dates sont réelles
         $arriveeValide = $this->dateValide($arrivee);
         $departValide = $this->dateValide($depart);
+        $dateJourValide = $this->dateValide($dateJour);
 
         if (!$arriveeValide) {
             $erreurs[] = "La date d'arrivée est invalide.";
@@ -39,40 +39,40 @@ class Validation
             $erreurs[] = "La date de départ est invalide.";
         }
 
-        // 2. Vérifier que l'arrivée n'est pas dans le passé
-        if ($arriveeValide && $arrivee < date('Y-m-d')) {
+        if (!$dateJourValide) {
+            $erreurs[] = "La date du jour (simulation) est invalide.";
+        }
+
+        // R1 : l'arrivée n'est pas dans le passé (arriver le jour même est permis)
+        if ($arriveeValide && $dateJourValide && $arrivee < $dateJour) {
             $erreurs[] = "La date d'arrivée ne peut pas être dans le passé.";
         }
 
-        // 3. Vérifier que le départ est après l'arrivée
+        // R1 : le départ est strictement après l'arrivée
         if ($arriveeValide && $departValide && $depart <= $arrivee) {
             $erreurs[] = "La date de départ doit être strictement après l'arrivée.";
         }
 
         return [
             'valide' => empty($erreurs),
-            'erreurs' => $erreurs
+            'erreurs' => $erreurs,
         ];
     }
 
-    //Vérifie si le nombre de personnes respecte
-    public function validerCapacite(
-        int $adultes,
-        int $enfants,
-        int $capacite
-    ): array {
-
+    /**
+     * Vérifie si le nombre de personnes respecte la capacité du bungalow (R3).
+     * Capacité occupée = adultes + ceil(enfants / 2).
+     */
+    public function validerCapacite(int $adultes, int $enfants, int $capacite): array
+    {
         $erreurs = [];
 
-        // Vérifier les valeurs
         if ($adultes < 0 || $enfants < 0 || $capacite < 0) {
             $erreurs[] = "Les nombres ne peuvent pas être négatifs.";
         } else {
-
-            // Calcul des places occupées
+            // R3 : deux enfants (moins de 12 ans) occupent une place
             $placesOccupees = $adultes + (int) ceil($enfants / 2);
 
-            // Comparer avec la capacité du bungalow
             if ($placesOccupees > $capacite) {
                 $erreurs[] = "La capacité du bungalow est dépassée.";
             }
@@ -80,8 +80,52 @@ class Validation
 
         return [
             'valide' => empty($erreurs),
-            'erreurs' => $erreurs
+            'erreurs' => $erreurs,
         ];
     }
 
+    /**
+     * Vérifie que le séjour ne dépasse pas 30 nuits (R4).
+     */
+    public function validerDuree(string $arrivee, string $depart): array
+    {
+        $erreurs = [];
+
+        $dateArrivee = Dates::lire($arrivee);
+        $dateDepart = Dates::lire($depart);
+
+        if ($dateArrivee === null || $dateDepart === null) {
+            $erreurs[] = "Les dates sont invalides.";
+        } else {
+            $nuits = Dates::ecartJours($arrivee, $depart);
+
+            if ($depart <= $arrivee) {
+                $erreurs[] = "Le départ doit être après l'arrivée.";
+            } elseif ($nuits > 30) {
+                $erreurs[] = "Le séjour ne peut pas dépasser 30 nuits.";
+            }
+        }
+
+        return [
+            'valide' => empty($erreurs),
+            'erreurs' => $erreurs,
+        ];
+    }
+
+    /**
+     * Vérifie qu'il y a au moins un adulte (R4).
+     */
+    public function validerAdultes(int $adultes): array
+    {
+        $erreurs = [];
+
+        if ($adultes < 1) {
+            $erreurs[] = "Il faut au moins un adulte pour effectuer une réservation.";
+        }
+
+        return [
+            'valide' => empty($erreurs),
+            'erreurs' => $erreurs,
+        ];
+    }
 }
