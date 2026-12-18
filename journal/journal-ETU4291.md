@@ -18,7 +18,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
-| 1 | | | | | | |
+| 1 |18/12/2026 | niveau 1 | Disponnibilite (R2) | 0a956aa | Ylang 14→16 janvier 2027 : occupé (séjour de Rasoa) (attendu : occupé, obtenu : occupé)/Ylang 13→15 janvier 2027 : occupé (attendu : occupé, obtenu : occupé)/Ylang 12→16 janvier 2027 : occupé (attendu : occupé, obtenu : occupé)/Ylang 16→18 janvier 2027 : libre (arrivée le jour d'un départ) (attendu : libre, obtenu : libre)/Vanille 2→4 mars 2027 : occupé (fermeture) (attendu : occupé, obtenu : occupé)/Vanille 27 février→1er mars 2027 : libre (départ le jour de la fermeture) (attendu : libre, obtenu : libre)/Vanille 8→10 mars 2027 : libre (arrivée le jour de la réouverture) (attendu : libre, obtenu : libre) /Ylang 14→16 janvier 2027 en ignorant la réservation de Rasoa : libre (attendu : libre, obtenu : libre) | deux séjours se chevauchent si arrivee1 < depart2 ET depart1 > arrivee2. On n'utilise jamais <=, sinon un départ et une arrivée le même jour seraient refusés |
 | 2 | | | | | | |
 | 3 | | | | | | |
 
