@@ -79,8 +79,8 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 7. **Double réservation entre le contrôle et l'insertion.** Sans verrou, les deux clients lisent le même état « libre » avant que l'un ait écrit :
 
    ```
-   Client A : vérifie (libre) ────────────────► insère
-   Client B :     vérifie (libre) ────────────────► insère
+   Client A : vérifie (libre) -> insère
+   Client B :     vérifie (libre) -> insère
    ```
 
    Les deux contrôles réussissent, donc deux réservations sont créées. `BEGIN IMMEDIATE` prend le verrou d'écriture dès le début de la transaction : B ne peut pas commencer tant que A n'a pas terminé (`COMMIT` ou `ROLLBACK`). Après le `COMMIT` de A, B refait son contrôle et voit le bungalow occupé : sa demande est refusée. Le verrou sérialise les réservations.
