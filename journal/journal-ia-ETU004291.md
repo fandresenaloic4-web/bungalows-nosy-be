@@ -2,7 +2,7 @@
 
 **Nom et prénom :** ANDRIAMAHERISON Fandresena Hajasoa Loic
 **Numéro étudiant :** ETU004291
-**Binôme avec :** NOM Prénom (ETU0000)
+**Binôme avec :** HAJANIRIVO Miranto Christinah (ETU004290)
 
 ## Règle
 

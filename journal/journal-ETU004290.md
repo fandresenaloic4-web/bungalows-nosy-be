@@ -2,7 +2,7 @@
 
 **Nom et prénom :** HAJANIRIVO Miranto Christinah
 **Numéro étudiant :** ETU004290
-**Binôme avec :** NOM Prénom (ETU0000)
+**Binôme avec :** ANDRIAMAHERISON Fandresena Hajasoa Loic (ETU004291)
 
 ## Mode d'emploi
 
