@@ -15,26 +15,32 @@ final class Annulation
     private const SEUIL_7_JOURS = 7;
     private const SEUIL_2_JOURS = 2;
 
+    private const COEFFICIENT_HAUTE_SAISON = 150;
+    private const MULTIPLICATEUR_HAUTE_SAISON = 2;
+
     public static function penalite(int $net, string $arrivee, string $dateAnnulation): int
     {
         $joursAvantArrivee = Dates::ecartJours($dateAnnulation, $arrivee);
+        $hauteSaison = Saison::coefficient($arrivee) === self::COEFFICIENT_HAUTE_SAISON;
 
-        $pourcentage = self::pourcentagePenalite($joursAvantArrivee);
+        $pourcentage = self::pourcentagePenalite($joursAvantArrivee, $hauteSaison);
 
         return Montant::arrondiPourcentage($net, $pourcentage);
     }
 
-    private static function pourcentagePenalite(int $joursAvantArrivee): int
+    private static function pourcentagePenalite(int $joursAvantArrivee, bool $hauteSaison): int
     {
-        if ($joursAvantArrivee >= self::SEUIL_14_JOURS) {
+        $multiplicateur = $hauteSaison ? self::MULTIPLICATEUR_HAUTE_SAISON : 1;
+
+        if ($joursAvantArrivee >= self::SEUIL_14_JOURS * $multiplicateur) {
             return self::POURCENT_ZERO;
         }
 
-        if ($joursAvantArrivee >= self::SEUIL_7_JOURS) {
+        if ($joursAvantArrivee >= self::SEUIL_7_JOURS * $multiplicateur) {
             return self::POURCENT_30;
         }
 
-        if ($joursAvantArrivee >= self::SEUIL_2_JOURS) {
+        if ($joursAvantArrivee >= self::SEUIL_2_JOURS * $multiplicateur) {
             return self::POURCENT_70;
         }
 
