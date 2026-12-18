@@ -75,6 +75,14 @@ final class Devis
             'lignes' => $lignes,
             'detail' => $detail,
             'reservable' => true,
+            // Valeurs numériques : servent à enregistrer la réservation (R15).
+            'nuits' => $nbNuits,
+            'sousTotal' => $sousTotal,
+            'montantRemise' => $montantRemise,
+            'net' => $net,
+            'taxe' => $taxe,
+            'total' => $total,
+            'acompte' => $acompte,
         ];
     }
 }
