@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Bungalows;
 
 /**
- * R8 et R9 : remises de longue durée et de fidélité.
+ * R8, R9 et R10 : remises de longue durée, de fidélité et choix de la plus forte.
  * Méthodes pures : aucune base de données, aucun date().
  */
 final class Remise
@@ -52,6 +52,33 @@ final class Remise
             return 5;
         }
         return 0;
+    }
+
+    /**
+     * R10 : on garde la remise la plus forte. En cas d'égalité, la longue durée gagne.
+     *
+     * @return array{pourcentage: int, type: string} type : 'longue durée', 'fidélité' ou 'aucune'
+     */
+    public static function choisir(int $nuits, int $sejoursTermines, bool $auMoinsUneNuitHauteSaison): array
+    {
+        $longueDuree = self::pourcentageLongueDuree($nuits);
+        $fidelite = self::pourcentageFidelite($sejoursTermines, $auMoinsUneNuitHauteSaison);
+
+        // >= : à égalité de pourcentage, on retient la longue durée (R10).
+        if ($longueDuree >= $fidelite) {
+            return [
+                'pourcentage' => $longueDuree,
+                'type' => $longueDuree > 0 ? 'longue durée' : 'aucune',
+            ];
+        }
+
+        return ['pourcentage' => $fidelite, 'type' => 'fidélité'];
+    }
+
+    /** R10 : montant de la remise, arrondi à l'ariary le plus proche (0,5 vers le haut). */
+    public static function montant(int $sousTotal, int $pourcentage): int
+    {
+        return Montant::arrondiPourcentage($sousTotal, $pourcentage);
     }
 
     /** R9 : le courriel identifie le client ; majuscules et espaces autour ignorés. */
