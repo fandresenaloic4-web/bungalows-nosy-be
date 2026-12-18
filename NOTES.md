@@ -92,6 +92,22 @@ Seule la nuit d'arrivée est considérée pour décider du doublement des seuils
 
    Les deux contrôles réussissent, donc deux réservations sont créées. `BEGIN IMMEDIATE` prend le verrou d'écriture dès le début de la transaction : B ne peut pas commencer tant que A n'a pas terminé (`COMMIT` ou `ROLLBACK`). Après le `COMMIT` de A, B refait son contrôle et voit le bungalow occupé : sa demande est refusée. Le verrou sérialise les réservations.
 
+## Question bonus
+
+**Le déclencheur rend-il `BEGIN IMMEDIATE` inutile ? Non.**
+
+Le déclencheur garantit l'invariant « pas deux réservations `CONFIRMEE` qui se chevauchent » au moment de l'`INSERT`, même pour un `INSERT` écrit à la main ou par un autre programme. Pour cette insertion précise, il ferme bien la fenêtre de course : SQLite sérialise les écritures, donc le contrôle et l'insertion du déclencheur sont atomiques.
+
+Mais il ne remplace pas la transaction métier :
+
+1. Il ne couvre que l'`INSERT` : un `UPDATE` qui change les dates, ou qui repasse une réservation de `ANNULEE` à `CONFIRMEE`, n'est pas contrôlé (sauf à écrire d'autres déclencheurs).
+2. Il ne contrôle que les réservations, pas les fermetures du bungalow (R2 les inclut).
+3. Il intervient à la fin : la validation, la disponibilité, le séjour minimal et le devis ont déjà été calculés. Sans verrou, deux demandes font tout ce travail en parallèle et la seconde échoue seulement à l'insertion, avec une erreur SQL à traduire, après d'éventuels autres effets (paiement, journal…).
+4. `BEGIN IMMEDIATE` rend l'ensemble « vérifier + insérer + autres écritures » atomique (tout ou rien). Le déclencheur ne protège que l'insertion.
+5. Avec `BEGIN IMMEDIATE`, la deuxième demande attend puis refait son contrôle : elle reçoit un refus clair (« bungalow occupé ») au lieu d'une erreur de contrainte.
+
+Conclusion : défense en profondeur. `BEGIN IMMEDIATE` sert à coordonner et à rendre l'opération atomique ; le déclencheur est la dernière barrière, y compris pour les écritures faites hors de l'application.
+
 ## Bogue le plus instructif
 
 Cinq lignes : le symptôme, la cause, la correction.
