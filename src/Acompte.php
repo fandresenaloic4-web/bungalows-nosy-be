@@ -7,7 +7,7 @@ namespace Bungalows;
  * R12 : acompte payé en ligne.
  * 30 % du net, arrondi au millier d'ariary supérieur, sans dépasser le net.
  * Si l'arrivée est dans moins de 7 jours, le net entier est exigé.
- * Méthode pure : la date du jour est un paramètre, aucun date().
+ * Méthodes pures : la date du jour est un paramètre, aucun date().
  */
 final class Acompte
 {
@@ -16,6 +16,18 @@ final class Acompte
 
     /** En dessous de ce nombre de jours avant l'arrivée, le net entier est exigé. */
     public const SEUIL_JOURS = 7;
+
+    /** Vrai si l'arrivée est dans moins de 7 jours (aujourd'hui ou déjà passée incluse). */
+    public static function estUrgent(string $arrivee, string $jour): bool
+    {
+        return Dates::ecartJours($jour, $arrivee) < self::SEUIL_JOURS;
+    }
+
+    /** 30 % du net, arrondi au supérieur (pour ne pas perdre d'ariary avant l'arrondi au millier). */
+    public static function trentePourCent(int $net): int
+    {
+        return intdiv($net * self::POURCENTAGE + 99, 100);
+    }
 
     /**
      * @param int    $net     Total des nuits après remise, hors taxe
@@ -26,15 +38,12 @@ final class Acompte
     {
         $net = max($net, 0);
 
-        // Arrivée dans moins de 7 jours (aujourd'hui ou déjà passée incluse) : net entier.
-        if (Dates::ecartJours($jour, $arrivee) < self::SEUIL_JOURS) {
+        // Arrivée proche : le net entier est exigé.
+        if (self::estUrgent($arrivee, $jour)) {
             return $net;
         }
 
-        // 30 % du net, arrondi au supérieur (+ 99 = arrondi supérieur de la division par 100).
-        $trentePourCent = intdiv($net * self::POURCENTAGE + 99, 100);
-
-        // Puis au millier supérieur, sans jamais dépasser le net.
-        return min(Montant::arrondiAuMilleSuperieur($trentePourCent), $net);
+        // Sinon : 30 % arrondis au millier supérieur, sans dépasser le net.
+        return min(Montant::arrondiAuMilleSuperieur(self::trentePourCent($net)), $net);
     }
 }
