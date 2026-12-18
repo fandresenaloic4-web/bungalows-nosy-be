@@ -54,4 +54,34 @@ class Validation
             'erreurs' => $erreurs
         ];
     }
+
+    //Vérifie si le nombre de personnes respecte
+    public function validerCapacite(
+        int $adultes,
+        int $enfants,
+        int $capacite
+    ): array {
+
+        $erreurs = [];
+
+        // Vérifier les valeurs
+        if ($adultes < 0 || $enfants < 0 || $capacite < 0) {
+            $erreurs[] = "Les nombres ne peuvent pas être négatifs.";
+        } else {
+
+            // Calcul des places occupées
+            $placesOccupees = $adultes + (int) ceil($enfants / 2);
+
+            // Comparer avec la capacité du bungalow
+            if ($placesOccupees > $capacite) {
+                $erreurs[] = "La capacité du bungalow est dépassée.";
+            }
+        }
+
+        return [
+            'valide' => empty($erreurs),
+            'erreurs' => $erreurs
+        ];
+    }
+
 }
