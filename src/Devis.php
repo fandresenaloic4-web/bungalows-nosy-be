@@ -1,80 +1,91 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Bungalows;
 
-/**
- * Niveau 2 : assemble les règles de tarification en un devis.
- * Toutes les méthodes sont pures (aucune base de données, aucun date()).
- *
- * Exemple :
- *   $devis = Devis::calculer(1332000, '2027-02-08', '2027-02-15', 2, 0, false, '2026-12-18');
- */
+use PDO;
+
 final class Devis
 {
-    /** Nombre de nuits entre l'arrivée (incluse) et le départ (exclu). */
-    public static function nombreNuits(string $arrivee, string $depart): int
-    {
-        return Dates::ecartJours($arrivee, $depart);
-    }
-
-    /** Net = sous-total − remise (jamais négatif). */
-    public static function net(int $sousTotal, int $montantRemise): int
-    {
-        return max($sousTotal - $montantRemise, 0);
-    }
-
-    /** Total = net + taxe. */
-    public static function total(int $net, int $taxe): int
-    {
-        return $net + $taxe;
-    }
-
     /**
-     * Calcule toutes les lignes du devis.
-     *
-     * @param int    $sousTotal                 Somme des prix des nuits
-     * @param string $arrivee                   Arrivée, AAAA-MM-JJ
-     * @param string $depart                    Départ, AAAA-MM-JJ
-     * @param int    $adultes                   Nombre d'adultes (pour la taxe)
-     * @param int    $sejoursTermines           Séjours terminés du client (R9, comptés en base)
-     * @param bool   $auMoinsUneNuitHauteSaison Vrai si une nuit du séjour est en haute saison (R9)
-     * @param string $jour                      Date du jour simulée (R12)
-     *
-     * @return array{
-     *     nuits: int, sousTotal: int,
-     *     remise: array{pourcentage: int, type: string}, montantRemise: int,
-     *     net: int, taxe: int, total: int, acompte: int
-     * }
+     * @param array  $demande    Demande (bungalowId, arrivee, depart, adultes, enfants, email)
+     * @param string $dateDuJour Date du jour simulée (AAAA-MM-JJ)
+     * @return array{erreurs: string[], lignes: array<int, array{0:string,1:string|int}>, detail: array<int, array{nuit:string,prix:int}>, reservable: bool}
      */
-    public static function calculer(
-        int $sousTotal,
-        string $arrivee,
-        string $depart,
-        int $adultes,
-        int $sejoursTermines,
-        bool $auMoinsUneNuitHauteSaison,
-        string $jour
-    ): array {
-        $nuits = self::nombreNuits($arrivee, $depart);
+    public static function calculer(array $demande, string $dateDuJour, ?PDO $db = null): array
+    {
+        $db = $db ?? Base::ouvrir();
+        $bungalowId = (int) ($demande['bungalowId'] ?? $demande['id_bungalow'] ?? 0);
+        $arrivee = (string) ($demande['arrivee'] ?? '');
+        $depart = (string) ($demande['depart'] ?? '');
+        $adultes = (int) ($demande['adultes'] ?? 0);
+        $enfants = (int) ($demande['enfants'] ?? 0);
+        $email = (string) ($demande['email'] ?? '');
 
-        // R8 à R10 : la remise la plus forte.
-        $remise = Remise::choisir($nuits, $sejoursTermines, $auMoinsUneNuitHauteSaison);
-        $montantRemise = Remise::montant($sousTotal, $remise['pourcentage']);
+        $requete = $db->prepare('SELECT * FROM bungalow WHERE id = :id');
+        $requete->bindValue(':id', $bungalowId, PDO::PARAM_INT);
+        $requete->execute();
+        $bungalow = $requete->fetch();
 
-        // R11 et R12.
-        $net = self::net($sousTotal, $montantRemise);
-        $taxe = Taxe::montant($adultes, $nuits);
+        if ($bungalow === false) {
+            return [
+                'erreurs' => ['Bungalow introuvable.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ];
+        }
+
+        $detail = Tarif::detailNuits((int) $bungalow['prix_base'], $arrivee, $depart);
+        $nbNuits = count($detail);
+        $sousTotal = Tarif::sousTotal($detail);
+
+        $lignes = [];
+        $lignes[] = ['Bungalow', $bungalow['nom']];
+        $lignes[] = ['Nombre de nuits', $nbNuits];
+        $lignes[] = ['Sous-total nuits', $sousTotal . ' Ar'];
+
+        $net = $sousTotal;
+        $typeRemise = 'AUCUNE';
+        $montantRemise = 0;
+
+        // R9 (comptage) : nombre de séjours terminés du client
+        $nbSejoursTermines = Clients::nbSejoursTermines($email, $dateDuJour, $db);
+        $contientHauteSaison = Tarif::contientHauteSaison($arrivee, $depart);
+
+        if (class_exists(Remise::class)) {
+            $remise = Remise::meilleure($sousTotal, $nbNuits, $nbSejoursTermines, $contientHauteSaison);
+            $typeRemise = (string) ($remise['type'] ?? 'AUCUNE');
+            $montantRemise = (int) ($remise['montant'] ?? 0);
+            $net = $sousTotal - $montantRemise;
+            $lignes[] = ['Remise', $typeRemise . ($montantRemise > 0 ? ' (-' . $montantRemise . ' Ar)' : '')];
+        } else {
+            $lignes[] = ['Séjours terminés (client)', $nbSejoursTermines];
+            $lignes[] = ['Contient haute saison', $contientHauteSaison ? 'Oui' : 'Non'];
+        }
+
+        $lignes[] = ['Net', $net . ' Ar'];
+
+        $taxe = 0;
+        if (class_exists(Taxe::class)) {
+            $taxe = Taxe::calculer($adultes, $nbNuits);
+            $lignes[] = ['Taxe de séjour', $taxe . ' Ar'];
+        }
+
+        $total = $net + $taxe;
+        $lignes[] = ['Total à payer', $total . ' Ar'];
+
+        if (class_exists(Acompte::class)) {
+            $acompte = Acompte::calculer($net, $arrivee, $dateDuJour);
+            $lignes[] = ['Acompte', $acompte . ' Ar'];
+        }
 
         return [
-            'nuits' => $nuits,
-            'sousTotal' => $sousTotal,
-            'remise' => $remise,
-            'montantRemise' => $montantRemise,
-            'net' => $net,
-            'taxe' => $taxe,
-            'total' => self::total($net, $taxe),
-            'acompte' => Acompte::montant($net, $arrivee, $jour),
+            'erreurs' => [],
+            'lignes' => $lignes,
+            'detail' => $detail,
+            'reservable' => true,
         ];
     }
 }
