@@ -115,4 +115,8 @@ Conclusion : défense en profondeur. `BEGIN IMMEDIATE` sert à coordonner et à 
 
 ## Bogue le plus instructif
 
-Cinq lignes : le symptôme, la cause, la correction.
+1. **Symptôme** : `POST /devis` renvoyait « 500 Internal Server Error » alors que le calcul du devis fonctionnait en ligne de commande.
+2. **Cause** : dans `accueil.php`, `foreach ($resultat['detail'] as [$nuit, $prix])` déstructurait des clés numériques alors que `Tarif::detailNuits()` renvoie `['nuit' => ..., 'prix' => ...]` ; l'avertissement « Undefined array key 0 » était transformé en `ErrorException` par Flight.
+3. **Correction** : boucler sur `$ligne` et utiliser `$ligne['nuit']` et `$ligne['prix']`.
+4. **Vérification** : les 9 exemples A à H + D2 passent maintenant via `/devis`.
+5. **Leçon** : un simple avertissement PHP peut devenir une erreur fatale selon le gestionnaire d'erreurs ; il faut tester la vraie route, pas seulement la classe métier.
