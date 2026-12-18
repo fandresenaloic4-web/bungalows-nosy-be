@@ -24,6 +24,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 4 | 18/12 14h01 | 2 | Choix de la remise la plus forte (R10) | `3150632` | | |
 | 5 | 18/12 14h02 | 2 | Taxe de séjour (R11) | `9a559fe` | | aucun |
 | 6 | 18/12 14h03 | 2 | Acompte (R12) | `009476c` | | aucun |
+| 7 | 18/12 14h59 | 2 | refactoirsation fonction Devis et methode courte | `91b6ea3` | | aucun |
 
 
 ## Relectures croisées
