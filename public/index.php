@@ -10,6 +10,7 @@ use Bungalows\Devis;
 use Bungalows\Disponibilite;
 use Bungalows\Reservation;
 use Bungalows\Tarif;
+use Bungalows\Annulation;
 use Bungalows\Validation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -118,6 +119,7 @@ Flight::route('POST /devis', function (): void {
     page(['saisie' => $saisie, 'resultat' => $resultat]);
 });
 
+
 // Niveau 3 : enregistrement sûr (R15). Contrôles + devis + insertion
 // se font dans une seule transaction BEGIN IMMEDIATE.
 Flight::route('POST /reserver', function (): void {
@@ -169,7 +171,19 @@ Flight::route('POST /reserver', function (): void {
     ]);
 });
 
-// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /annuler/@id    annule une réservation
+
+Flight::route('POST /annuler/@id', function (string $id): void {
+    $dateAnnulation = jourDuFormulaire();
+    $resultat = Annulation::annuler((int) $id, $dateAnnulation);
+
+    page([
+        'message' => [
+            'type' => $resultat['ok'] ? 'ok' : 'erreur',
+            'texte' => $resultat['message'],
+        ],
+    ]);
+});
+
 
 Flight::start();
+
