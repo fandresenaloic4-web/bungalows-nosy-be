@@ -20,7 +20,8 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
 | 1 |18/12 12h04|1|creation du montant.php|8a00177| | |
 | 2 |18/12 12h015|1|Creation du Valitdation date R1 |e2645ba|arrivee=30/01/2027, depart=2027-01-31, jour=2027-01-05 :refuses| Format non AAAA-MM-JJ rejeté.|
-| 3 |18/12 12h039|1|Creation du Valitdation capacite R|523fe8f| adultes=1, enfants=0, capacite=2 :valide| Cas simple.|
+| 3 |18/12 12h039|1|Creation du Valitdation capacite R3|523fe8f| adultes=1, enfants=0, capacite=2 :valide| Cas simple.|
+|4|18/12 13h1|1|Creation Validation Duree R4 |841608e|
 
 ## Relectures croisées
 
