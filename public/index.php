@@ -9,6 +9,7 @@ use Bungalows\Dates;
 use Bungalows\Devis;
 use Bungalows\Disponibilite;
 use Bungalows\Tarif;
+use Bungalows\Annulation;
 use Bungalows\Validation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -117,8 +118,18 @@ Flight::route('POST /devis', function (): void {
     page(['saisie' => $saisie, 'resultat' => $resultat]);
 });
 
-// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /reserver       enregistre la réservation
-//   POST /annuler/@id    annule une réservation
+
+Flight::route('POST /annuler/@id', function (string $id): void {
+    $dateAnnulation = jourDuFormulaire();
+    $resultat = Annulation::annuler((int) $id, $dateAnnulation);
+
+    page([
+        'message' => [
+            'type' => $resultat['ok'] ? 'ok' : 'erreur',
+            'texte' => $resultat['message'],
+        ],
+    ]);
+});
 
 Flight::start();
+

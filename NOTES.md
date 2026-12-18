@@ -9,7 +9,7 @@
 |---|---|---|
 | 1 | R1, R3, R4 | R2 |
 | 2 | R5, R6, R7, comptage R9 | R8, R9 (règle), R10, R11, R12 |
-| 3 | | |
+| 3 | R13, R14 | R15 |
 
 ## Architecture choisie
 
@@ -27,6 +27,9 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 * `src/Taxe.php` : taxe de séjour, 7 premières nuits, adultes seulement (R11).
 * `src/Acompte.php` : acompte de 30 % du net, plafonné au net, ou net entier si l'arrivée est proche (R12).
 * `src/Devis.php` : assemble toutes les lignes du devis.
+
+**Niveau 3**
+* `src/Annulation.php` : pénalité (R13, R14), remboursement, reste dû et annulation logique.
 
 ### Architecture du devis (ordre de calcul)
 
@@ -63,7 +66,12 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 
 | Jours avant l'arrivée | Hors haute saison | Haute saison |
 |---|---|---|
-| | | |
+| 14 ou plus (28 ou plus en haute saison) | 0 % | 0 % |
+| 7 à 13 (14 à 27) | 30 % | 30 % |
+| 2 à 6 (4 à 13) | 70 % | 70 % |
+| 0 ou 1 (0 à 3), ou arrivée dépassée | 100 % | 100 % |
+
+Seule la nuit d'arrivée est considérée pour décider du doublement des seuils.
 
 ## Réponses aux questions
 
