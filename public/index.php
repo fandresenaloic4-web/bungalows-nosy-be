@@ -5,6 +5,14 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\Dates;
+use Bungalows\Devis;
+use Bungalows\Disponibilite;
+use Bungalows\ProchaineArrivee;
+use Bungalows\Reservation;
+use Bungalows\Tarif;
+use Bungalows\Annulation;
+use Bungalows\Validation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -25,6 +33,8 @@ function page(array $extra = []): void
         'saisie' => [],
         'resultat' => null,
         'message' => null,
+        'prochaineArrivee' => null,
+        'recherche' => null,
     ]);
 }
 
@@ -52,9 +62,131 @@ function jourDuFormulaire(): string
 
 Flight::route('GET /', fn () => page());
 
-// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /devis          calcule et affiche le devis, ou les refus
-//   POST /reserver       enregistre la réservation
-//   POST /annuler/@id    annule une réservation
+Flight::route('POST /devis', function (): void {
+    $demande = demande();
+    $dateDuJour = jourDuFormulaire();
+    $saisie = $demande + ['jour' => $dateDuJour];
+
+    $db = Base::ouvrir();
+    $requete = $db->prepare('SELECT * FROM bungalow WHERE id = :id');
+    $requete->bindValue(':id', (int) $demande['id_bungalow'], PDO::PARAM_INT);
+    $requete->execute();
+    $bungalow = $requete->fetch();
+
+    if ($bungalow === false) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => ['Bungalow introuvable.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    // 1) Validation (R1, R3, R4)
+    $erreurs = Validation::verifier($demande, $dateDuJour, (int) $bungalow['capacite']);
+
+    // 2) Disponibilité (R2)
+    $disponibilite = new Disponibilite($db);
+    if (empty($erreurs) && !$disponibilite->estLibre((int) $demande['id_bungalow'], $demande['arrivee'], $demande['depart'])) {
+        $erreurs[] = 'Ce bungalow est déjà occupé ou fermé sur cette période.';
+    }
+
+    // 3) Séjour minimal (R7)
+    if (empty($erreurs)) {
+        $nbNuits = Dates::ecartJours($demande['arrivee'], $demande['depart']);
+        $minimum = Tarif::sejourMinimal($demande['arrivee'], $demande['depart']);
+        if ($nbNuits < $minimum) {
+            $erreurs[] = 'Séjour trop court : minimum ' . $minimum . ' nuit(s) pour cette période.';
+        }
+    }
+
+    // 4) Devis + affichage
+    if (!empty($erreurs)) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $resultat = Devis::calculer($demande + ['bungalowId' => (int) $demande['id_bungalow']], $dateDuJour, $db);
+    page(['saisie' => $saisie, 'resultat' => $resultat]);
+});
+
+
+// Niveau 3 : enregistrement sûr (R15). Contrôles + devis + insertion
+// se font dans une seule transaction BEGIN IMMEDIATE.
+Flight::route('POST /reserver', function (): void {
+    $demande = demande();
+    $dateDuJour = jourDuFormulaire();
+    $saisie = $demande + ['jour' => $dateDuJour];
+
+    $db = Base::ouvrir();
+    $reservation = new Reservation($db);
+
+    try {
+        $resultat = $reservation->reserver($demande, $dateDuJour);
+    } catch (Throwable $e) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => ['La réservation a échoué : ' . $e->getMessage()],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    if ($resultat['erreurs'] !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $resultat['erreurs'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $devis = $resultat['devis'];
+    $devis['reservable'] = false; // ne plus reproposer le bouton « Réserver »
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => $devis,
+        'message' => [
+            'type' => 'ok',
+            'texte' => 'Réservation n° ' . $resultat['id'] . ' enregistrée. Acompte versé : ' . $devis['acompte'] . ' Ar.',
+        ],
+    ]);
+});
+
+
+Flight::route('POST /annuler/@id', function (string $id): void {
+    $dateAnnulation = jourDuFormulaire();
+    $resultat = Annulation::annuler((int) $id, $dateAnnulation);
+
+    page([
+        'message' => [
+            'type' => $resultat['ok'] ? 'ok' : 'erreur',
+            'texte' => $resultat['message'],
+        ],
+    ]);
+});
+
 
 Flight::start();
+
